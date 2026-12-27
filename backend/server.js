@@ -8,6 +8,7 @@ const cors = require("cors");
 
 const authRoutes = require("./routes/authRoutes");
 const matchRoutes = require("./routes/matchRoutes");
+const simulatorRoutes = require("./routes/simulatorRoutes");
 const predictionRoutes = require("./routes/predictionRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const aiRoutes = require("./routes/aiRoutes");
@@ -43,6 +44,7 @@ app.use("/api/matches", matchRoutes);
 app.use("/api/matches", predictionRoutes);
 app.use("/api/matches", chatRoutes);
 app.use("/api/matches", aiRoutes);
+app.use("/api/matches", simulatorRoutes);
 
 // Health check
 app.get("/api/health", (req, res) => {
