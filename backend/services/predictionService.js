@@ -37,8 +37,16 @@ const settleOverPredictions = async (matchId, innings, overNumber) => {
 
     // Award points
     for (const prediction of predictions) {
+        const buckets = ["0-5", "6-10", "11+"];
+
+        const predictedIndex = buckets.indexOf(prediction.bucket);
+        const correctIndex = buckets.indexOf(correctBucket);
+
+        const distance = Math.abs(predictedIndex - correctIndex);
+
         prediction.points =
-            prediction.bucket === correctBucket ? 10 : 3;
+        distance === 0 ? 10 :
+        distance === 1 ? 3 : 0;
 
         await prediction.save();
     }

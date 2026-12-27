@@ -110,12 +110,17 @@ router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
             broadcastChat(id, message.toObject());
         }
 
-        return res.status(201).json({
-            message: isBlocked
-                ? "Message blocked by moderation"
-                : "Message sent successfully",
-            chat: message
-        });
+        if (isBlocked) {
+    return res.status(422).json({
+        message: "Message blocked by moderation",
+        moderationReason: message.moderationReason
+    });
+}
+
+return res.status(201).json({
+    message: "Message sent successfully",
+    chat: message
+});
 
     } catch (error) {
         console.error("Chat error:", error.message);

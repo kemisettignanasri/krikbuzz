@@ -1,36 +1,105 @@
 
-const MATCH_ID = "6b2e020bb1ffad8580fc3230";
+const MATCH_ID = "demo";
 
 const WS_BASE_URL =
-  import.meta.env.VITE_WS_URL || "ws://localhost:5000/ws";
+    import.meta.env.VITE_WS_URL || "ws://localhost:5000/ws";
 
+// Connect to the live match WebSocket.
+// Automatically reconnect if the connection is interrupted.
 export const connectMatchWebSocket = (onMessage, since = 0) => {
-  const separator = WS_BASE_URL.includes("?") ? "&" : "?";
+    let currentSocket = null;
+    let lastSeq = Number(since) || 0;
+    let reconnectTimer = null;
+    let reconnectAttempts = 0;
+    let manuallyClosed = false;
 
-  const socket = new WebSocket(
-    `${WS_BASE_URL}${separator}matchId=${MATCH_ID}&since=${since}`
-  );
+    const connect = () => {
+        if (manuallyClosed) return;
 
-  socket.onopen = () => {
-    console.log("Connected to live match WebSocket");
-  };
+        const separator = WS_BASE_URL.includes("?") ? "&" : "?";
 
-  socket.onmessage = (event) => {
-    try {
-      const data = JSON.parse(event.data);
-      onMessage(data);
-    } catch (error) {
-      console.error("WebSocket message error:", error);
-    }
-  };
+        const url =
+            `${WS_BASE_URL}${separator}` +
+            `matchId=${encodeURIComponent(MATCH_ID)}` +
+            `&since=${lastSeq}`;
 
-  socket.onerror = (error) => {
-    console.error("WebSocket error:", error);
-  };
+        const socket = new WebSocket(url);
 
-  socket.onclose = () => {
-    console.log("WebSocket disconnected");
-  };
+        currentSocket = socket;
 
-  return socket;
+        socket.onopen = () => {
+            console.log("Connected to Krikbuzz Live WebSocket");
+            reconnectAttempts = 0;
+        };
+
+        socket.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+
+                // Keep track of the latest received ball.
+                if (
+                    data.type === "ball" &&
+                    Number.isSafeInteger(Number(data.seq))
+                ) {
+                    lastSeq = Math.max(
+                        lastSeq,
+                        Number(data.seq)
+                    );
+                }
+
+                // Pass ball and chat events to the application.
+                if (typeof onMessage === "function") {
+                    onMessage(event);
+                }
+
+            } catch (error) {
+                console.error(
+                    "Invalid WebSocket message:",
+                    error
+                );
+            }
+        };
+
+        socket.onerror = (error) => {
+            console.error("WebSocket connection error:", error);
+        };
+
+        socket.onclose = () => {
+            console.log("WebSocket disconnected");
+
+            if (manuallyClosed) return;
+
+            // Exponential reconnect delay, capped at 10 seconds.
+            reconnectAttempts += 1;
+
+            const delay = Math.min(
+                1000 * Math.pow(2, reconnectAttempts - 1),
+                10000
+            );
+
+            reconnectTimer = setTimeout(() => {
+                connect();
+            }, delay);
+        };
+    };
+
+    connect();
+
+    // Return a controller so App.jsx can close the connection.
+    return {
+        close: () => {
+            manuallyClosed = true;
+
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
+
+            if (currentSocket) {
+                currentSocket.close();
+            }
+        },
+
+        getLastSeq: () => lastSeq
+    };
 };

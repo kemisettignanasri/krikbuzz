@@ -38,6 +38,30 @@ app.use(
 
 app.use(express.json());
 
+// Map the required public demo ID to its MongoDB ObjectId.
+// This allows all existing match routes to support /matches/demo.
+app.use((req, res, next) => {
+    const demoMatchId = process.env.DEMO_MATCH_ID;
+
+    if (!demoMatchId) {
+        return next();
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(demoMatchId)) {
+        console.error("Invalid DEMO_MATCH_ID in environment variables");
+        return res.status(500).json({
+            message: "Demo match configuration is invalid"
+        });
+    }
+
+    req.url = req.url.replace(
+        /^\/api\/matches\/demo(?=\/|$)/,
+        `/api/matches/${demoMatchId}`
+    );
+
+    next();
+});
+
 // API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/matches", matchRoutes);

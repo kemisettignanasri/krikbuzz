@@ -13,7 +13,7 @@ import api, {
 
 import { connectMatchWebSocket } from "./api/websocket";
 
-const MATCH_ID = "6b2e020bb1ffad8580fc3230";
+const MATCH_ID = "demo";
 
 function App() {
   const [activeTab, setActiveTab] = useState("Live");
@@ -120,46 +120,49 @@ function App() {
   // WEBSOCKET
   // =====================================================
 
-  useEffect(() => {
-    const socket = connectMatchWebSocket((data) => {
-      console.log("WebSocket update received:", data);
+  
+useEffect(() => {
+    const socket = connectMatchWebSocket((event) => {
+        try {
+            const data = JSON.parse(event.data);
 
-      if (data.type === "REPLAY" && Array.isArray(data.balls)) {
-        if (data.balls.length > 0) {
-          const latestBall = data.balls[data.balls.length - 1];
+            console.log("WebSocket update received:", data);
 
-          setCommentary(
-            latestBall.commentary || "No commentary available."
-          );
+            // Handle new and replayed ball deliveries.
+            if (data.type === "ball" && data.ball) {
+                setCommentary(
+                    data.ball.commentary ||
+                    "No commentary available."
+                );
+
+                fetchMatchData();
+            }
+
+            // Handle new chat messages.
+            if (data.type === "NEW_CHAT" && data.message) {
+                setChatMessages((previous) => {
+                    const exists = previous.some(
+                        (message) =>
+                            message._id === data.message._id
+                    );
+
+                    if (exists) return previous;
+
+                    return [...previous, data.message].slice(-100);
+                });
+            }
+
+        } catch (error) {
+            console.error(
+                "WebSocket message handling error:",
+                error
+            );
         }
-
-        fetchMatchData();
-      }
-
-      if (data.type === "NEW_BALL" && data.ball) {
-        if (data.ball.commentary) {
-          setCommentary(data.ball.commentary);
-        }
-
-        fetchMatchData();
-      }
-
-      // Receive new chat messages
-      if (data.type === "NEW_CHAT" && data.message) {
-        setChatMessages((previous) => {
-          const exists = previous.some(
-            (message) => message._id === data.message._id
-          );
-
-          if (exists) return previous;
-
-          return [...previous, data.message].slice(-100);
-        });
-      }
     });
 
     return () => socket.close();
-  }, []);
+}, []);
+
 
   // =====================================================
   // LOGIN
