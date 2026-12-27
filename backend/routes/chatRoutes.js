@@ -10,50 +10,51 @@ const User = require("../models/User");
 const { protect } = require("../middleware/authMiddleware");
 const { broadcastChat } = require("../websocket/websocketServer");
 
+const {
+    moderateChatMessage
+} = require("../services/aiService");
+
 const router = express.Router();
 
-// Maximum 5 messages per authenticated user every 10 seconds
+// =====================================================
+// CHAT RATE LIMITER
+// Maximum 5 messages every 10 seconds per user
+// =====================================================
+
 const chatLimiter = rateLimit({
     windowMs: 10 * 1000,
     limit: 5,
 
-    // Track each authenticated fan separately
-    keyGenerator: (req) => {
-        return String(req.user.userId);
-    },
+    keyGenerator: (req) => String(req.user.userId),
 
     standardHeaders: true,
     legacyHeaders: false,
 
-    message: {
-        message: "Too many messages. Please wait 10 seconds before sending again."
-    },
-
     handler: (req, res) => {
         return res.status(429).json({
-            message: "Too many messages. Please wait 10 seconds before sending again."
+            message: "Too many messages. Please wait before sending again."
         });
     }
 });
 
-// Basic content moderation placeholder
-const blockedWords = [
-    "abuseword1",
-    "abuseword2"
-];
-
+// =====================================================
+// 1. SEND CHAT MESSAGE WITH AI MODERATION
 // POST /api/matches/:id/chat
+// =====================================================
+
 router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
     try {
         const { id } = req.params;
         const { text } = req.body;
 
+        // Validate match ID
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({
                 message: "Invalid match ID"
             });
         }
 
+        // Validate message
         if (
             typeof text !== "string" ||
             !text.trim() ||
@@ -64,6 +65,7 @@ router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
             });
         }
 
+        // Check match existence
         const match = await Match.findById(id);
 
         if (!match) {
@@ -72,12 +74,7 @@ router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
             });
         }
 
-        const normalizedText = text.trim().toLowerCase();
-
-        const isBlocked = blockedWords.some(word =>
-            normalizedText.includes(word)
-        );
-
+        // Find logged-in user
         const user = await User.findById(req.user.userId);
 
         if (!user) {
@@ -86,28 +83,36 @@ router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
             });
         }
 
+        // =================================================
+        // AI MODERATION USING GEMINI
+        // =================================================
+
+        const moderation = await moderateChatMessage(text.trim());
+
+        // Block inappropriate messages
+        if (moderation.blocked) {
+            return res.status(422).json({
+                message: "Message blocked by AI moderation",
+                moderationReason: moderation.reason
+            });
+        }
+
+        // =================================================
+        // SAVE APPROVED MESSAGE
+        // =================================================
+
         const message = await Chat.create({
             matchId: id,
             userId: req.user.userId,
             username: user.name,
             text: text.trim(),
-            isModerated: isBlocked,
-            isBlocked,
-            moderationReason: isBlocked
-                ? "Inappropriate language"
-                : ""
+            isModerated: true,
+            isBlocked: false,
+            moderationReason: ""
         });
 
-        if (!isBlocked) {
-            broadcastChat(id, message.toObject());
-        }
-
-        if (isBlocked) {
-            return res.status(422).json({
-                message: "Message blocked by moderation",
-                moderationReason: message.moderationReason
-            });
-        }
+        // Broadcast only approved messages
+        broadcastChat(id, message.toObject());
 
         return res.status(201).json({
             message: "Message sent successfully",
@@ -117,13 +122,24 @@ router.post("/:id/chat", protect, chatLimiter, async (req, res) => {
     } catch (error) {
         console.error("Chat error:", error.message);
 
+        // Do not allow messages through if AI moderation fails
+        if (error.message === "AI moderation service unavailable") {
+            return res.status(503).json({
+                message: "Chat moderation is temporarily unavailable. Please try again."
+            });
+        }
+
         return res.status(500).json({
             message: "Unable to send chat message"
         });
     }
 });
 
+// =====================================================
+// 2. GET CHAT MESSAGES
 // GET /api/matches/:id/chat
+// =====================================================
+
 router.get("/:id/chat", async (req, res) => {
     try {
         const { id } = req.params;
