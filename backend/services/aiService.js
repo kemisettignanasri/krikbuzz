@@ -12,10 +12,13 @@ const MODEL = "gemini-3.5-flash-lite";
 // 1. GENERATE AI BALL-BY-BALL COMMENTARY
 // =====================================================
 
+
 const generateBallCommentary = async (ball, match) => {
     try {
         const prompt = `
 You are a professional cricket commentator.
+
+Generate exactly one short, natural cricket commentary sentence.
 
 Match: ${match.team1.name} vs ${match.team2.name}
 Innings: ${ball.innings}
@@ -25,7 +28,7 @@ Bowler: ${ball.bowlerName || "Unknown"}
 Striker: ${ball.strikerName || "Unknown"}
 Non-striker: ${ball.nonStrikerName || "Unknown"}
 
-Runs on delivery: ${ball.runs}
+Total delivery runs: ${ball.runs}
 Batsman runs: ${ball.batsmanRuns}
 Extras: ${ball.extras}
 Extras type: ${ball.extrasType || "None"}
@@ -34,14 +37,12 @@ Wickets: ${ball.wickets}
 Dismissed batsman: ${ball.dismissedBatsman || "None"}
 Dismissal: ${ball.wicketType || "None"}
 
-Generate one exciting cricket commentary sentence.
-
-Instructions:
-- Keep it short, natural and engaging.
-- Mention the bowler and batsman when appropriate.
-- Describe the actual delivery accurately.
-- Do not invent events, player actions or match statistics.
-- Do not claim a wicket unless a wicket is recorded.
+Rules:
+- Describe only the recorded delivery.
+- Never invent a boundary, wicket or player action.
+- Mention players when appropriate.
+- Keep commentary concise and engaging.
+- Return only the commentary sentence.
 `;
 
         const response = await ai.models.generateContent({
@@ -49,13 +50,21 @@ Instructions:
             contents: prompt
         });
 
-        return response.text.trim();
+        const commentary = response.text?.trim();
+
+        if (!commentary) {
+            throw new Error("Empty AI commentary response");
+        }
+
+        return commentary;
 
     } catch (error) {
         console.error("AI commentary error:", error.message);
-        return "A new delivery has been recorded!";
+
+        return "A delivery has been recorded. Stay tuned for the next ball!";
     }
 };
+
 
 
 // =====================================================
