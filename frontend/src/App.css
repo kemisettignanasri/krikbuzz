@@ -1,0 +1,523 @@
+
+/* =========================================
+   GLOBAL APP STYLING
+========================================= */
+
+* {
+  box-sizing: border-box;
+}
+
+.app {
+  min-height: 100vh;
+  background: #10141f;
+  color: #f5f6fa;
+  font-family: Arial, sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+/* =========================================
+   NAVIGATION BAR
+========================================= */
+
+.navbar {
+  min-height: 90px;
+  padding: 15px 7%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  background: #1a2433;
+  border-bottom: 1px solid #293849;
+}
+
+.navbar h1 {
+  color: white;
+  font-size: 29px;
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.navbar h1 span {
+  color: #ff5733;
+}
+
+.navbar nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.navbar nav button {
+  border: none;
+  background: transparent;
+  color: white;
+  padding: 13px 17px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.navbar nav button:hover,
+.navbar nav button.active {
+  background: #ff5733;
+}
+
+.login-btn {
+  background: #ff5733;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  padding: 13px 24px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.login-btn:hover {
+  background: #e84927;
+}
+
+.login-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   MAIN CONTENT
+========================================= */
+
+main {
+  width: 90%;
+  max-width: 1500px;
+  margin: 45px auto;
+  min-height: 60vh;
+}
+
+/* =========================================
+   HERO SECTION
+========================================= */
+
+.hero {
+  text-align: center;
+  margin: 65px 0 45px;
+}
+
+.live-label {
+  color: #ff6347;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.hero h2 {
+  color: white;
+  font-size: 36px;
+  margin: 20px 0;
+}
+
+.hero p {
+  color: #aab8ca;
+  font-size: 19px;
+}
+
+/* =========================================
+   MATCH CARD
+========================================= */
+
+.match-card {
+  background: #1b2939;
+  border: 1px solid #344154;
+  border-radius: 18px;
+  padding: 35px;
+  margin: 30px auto;
+  text-align: center;
+}
+
+.match-heading {
+  display: flex;
+  justify-content: space-between;
+  color: #aab8ca;
+  font-size: 18px;
+}
+
+.live-badge {
+  color: #ff5733;
+}
+
+.teams {
+  margin: 35px 0;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.teams span {
+  color: #ff5733;
+  margin: 0 15px;
+}
+
+.score h2 {
+  color: #ff5733;
+  font-size: 60px;
+  margin: 15px 0;
+}
+
+.score p,
+.run-rate {
+  color: #aab8ca;
+  font-size: 19px;
+  margin: 12px 0;
+}
+
+.commentary {
+  margin-top: 30px;
+  padding: 22px;
+  text-align: left;
+  background: #101d2b;
+  border-radius: 12px;
+}
+
+.commentary h3 {
+  color: #ff8065;
+  margin-top: 0;
+}
+
+.commentary p {
+  line-height: 1.6;
+}
+
+/* =========================================
+   FEATURE CARDS
+========================================= */
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-top: 30px;
+}
+
+.feature-card {
+  background: #1b2939;
+  border: 1px solid #344154;
+  padding: 25px 18px;
+  border-radius: 13px;
+  text-align: center;
+}
+
+.feature-card h3 {
+  color: white;
+}
+
+.feature-card p {
+  color: #aab8ca;
+  line-height: 1.5;
+}
+
+/* =========================================
+   LOGIN FORM
+========================================= */
+
+.match-card form:not(.chat-form):not(.ai-form) {
+  margin-top: 25px;
+}
+
+.match-card input {
+  width: 100%;
+  max-width: 450px;
+  display: block;
+  margin: 12px auto 22px;
+  padding: 13px;
+  border: 1px solid #344154;
+  border-radius: 8px;
+  background: #101d2b;
+  color: white;
+}
+
+.match-card input::placeholder {
+  color: #8290a2;
+}
+
+/* =========================================
+   PREDICTIONS
+========================================= */
+
+.prediction-options {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin: 25px 0;
+  flex-wrap: wrap;
+}
+
+.prediction-options button {
+  padding: 14px 30px;
+  border: 1px solid #ff5733;
+  border-radius: 9px;
+  background: #111a27;
+  color: white;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.prediction-options button.active,
+.prediction-options button:hover:not(:disabled) {
+  background: #ff5733;
+}
+
+.prediction-options button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   LEADERBOARD
+========================================= */
+
+.leaderboard-container {
+  overflow-x: auto;
+  margin: 25px 0;
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: center;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+  padding: 15px;
+  border-bottom: 1px solid #344154;
+}
+
+.leaderboard-table th {
+  color: #ff8065;
+}
+
+.leaderboard-table td {
+  color: white;
+}
+
+/* =========================================
+   FAN CHAT
+========================================= */
+
+.chat-messages {
+  height: 440px;
+  overflow-y: auto;
+  padding: 22px;
+  margin: 25px 0;
+  background: #101d2b;
+  border: 1px solid #344154;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.chat-message {
+  padding: 16px;
+  margin-bottom: 12px;
+  background: #1b2939;
+  border: 1px solid #344154;
+  border-radius: 10px;
+}
+
+.chat-message-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.chat-message-header strong {
+  color: #ff8065;
+}
+
+.chat-message-header span {
+  color: #8290a2;
+  font-size: 13px;
+}
+
+.chat-form {
+  display: flex;
+  gap: 15px;
+}
+
+.chat-form input {
+  flex: 1;
+  max-width: none;
+  margin: 0;
+}
+
+.chat-character-count {
+  text-align: right;
+  color: #8290a2;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.chat-error {
+  color: #ff7777;
+  margin: 12px 0;
+}
+
+.chat-notice {
+  color: #69d69b;
+  margin: 12px 0;
+}
+
+/* =========================================
+   AI ASSISTANT
+========================================= */
+
+.ai-suggestions {
+  margin: 25px 0;
+}
+
+.ai-suggestions h3 {
+  color: #ff8065;
+}
+
+.ai-suggestion-btn {
+  margin: 6px;
+  padding: 10px 16px;
+  border: 1px solid #ff5733;
+  border-radius: 8px;
+  background: #111a27;
+  color: white;
+  cursor: pointer;
+}
+
+.ai-suggestion-btn:hover {
+  background: #ff5733;
+}
+
+.ai-conversation {
+  min-height: 180px;
+  max-height: 400px;
+  overflow-y: auto;
+  text-align: left;
+  padding: 18px;
+  margin: 20px 0;
+  background: #111a27;
+  border: 1px solid #344154;
+  border-radius: 10px;
+}
+
+.ai-empty {
+  text-align: center;
+  padding: 60px 10px;
+  color: #9ca3af;
+}
+
+.ai-message {
+  padding: 15px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+}
+
+.ai-message strong {
+  display: block;
+  margin-bottom: 8px;
+  color: #ff8065;
+}
+
+.ai-message p {
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+.ai-user-message {
+  background: #25364a;
+  margin-left: 12%;
+}
+
+.ai-answer-message {
+  background: #1b2939;
+  margin-right: 12%;
+}
+
+.ai-form {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.ai-form input {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  padding: 14px;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+footer {
+  text-align: center;
+  padding: 35px 15px;
+  color: #8290a2;
+  margin-top: 30px;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 900px) {
+  .navbar {
+    flex-direction: column;
+    padding: 20px;
+  }
+
+  .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  main {
+    width: 94%;
+    margin: 25px auto;
+  }
+
+  .hero h2 {
+    font-size: 27px;
+  }
+
+  .match-card {
+    padding: 20px;
+  }
+
+  .teams {
+    font-size: 19px;
+  }
+
+  .score h2 {
+    font-size: 45px;
+  }
+
+  .feature-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-form,
+  .ai-form {
+    flex-direction: column;
+  }
+
+  .ai-user-message,
+  .ai-answer-message {
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .navbar nav {
+    gap: 5px;
+  }
+}
