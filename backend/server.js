@@ -1,12 +1,10 @@
 
 require("dotenv").config();
 
-const http = require("http");
 const express = require("express");
+const http = require("http");
 const mongoose = require("mongoose");
 const cors = require("cors");
-
-const { initializeWebSocket } = require("./websocket/websocketServer");
 
 const authRoutes = require("./routes/authRoutes");
 const matchRoutes = require("./routes/matchRoutes");
@@ -14,9 +12,11 @@ const predictionRoutes = require("./routes/predictionRoutes");
 const chatRoutes = require("./routes/chatRoutes");
 const aiRoutes = require("./routes/aiRoutes");
 
+const { initializeWebSocket } = require("./websocket/websocketServer");
+
 const app = express();
 
-// Allow local frontend and deployed Vercel frontend
+// Allow local development and deployed Vercel frontend
 const allowedOrigins = [
   "http://localhost:5173",
   process.env.FRONTEND_URL
@@ -25,6 +25,7 @@ const allowedOrigins = [
 app.use(
   cors({
     origin: (origin, callback) => {
+      // Allow requests without an Origin header (such as health checks)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
