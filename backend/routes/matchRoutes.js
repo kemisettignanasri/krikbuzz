@@ -2,7 +2,10 @@
 const express = require("express");
 const mongoose = require("mongoose");
 
-const { broadcastBall } = require("../websocket/websocketServer");
+const {
+    broadcastBall,
+    broadcastCommentary
+} = require("../websocket/websocketServer");
 
 const Match = require("../models/Match");
 const Ball = require("../models/Ball");
@@ -581,14 +584,26 @@ router.post("/:id/balls", protect, adminOnly, async (req, res) => {
             commentary: commentary.trim()
         });
 
-        // Generate AI commentary
-        const aiCommentary = await generateBallCommentary(ball, match);
+        // Broadcast the saved delivery immediately.
+broadcastBall(id, ball.toObject());
 
+// Generate AI commentary in the background.
+generateBallCommentary(ball, match)
+    .then(async (aiCommentary) => {
         ball.commentary = aiCommentary;
         await ball.save();
 
-        // Broadcast delivery to connected clients
-        broadcastBall(id, ball.toObject());
+        // Send the updated commentary to connected clients.
+        broadcastCommentary(id, ball.seq, aiCommentary);
+
+        console.log(`AI commentary generated for ball ${ball.seq}`);
+    })
+    .catch((error) => {
+        console.error(
+            `AI commentary update failed for ball ${ball.seq}:`,
+            error.message
+        );
+    });
 
         // Settle predictions after the sixth legal ball
         if (isLegal && ballNumber === 6) {

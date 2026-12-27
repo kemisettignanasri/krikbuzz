@@ -5,7 +5,14 @@ const mongoose = require("mongoose");
 const Match = require("../models/Match");
 const Ball = require("../models/Ball");
 
-const { broadcastBall } = require("../websocket/websocketServer");
+const {
+    broadcastBall,
+    broadcastCommentary
+} = require("../websocket/websocketServer");
+
+const {
+    generateBallCommentary
+} = require("../services/aiService");
 const {
     settleOverPredictions
 } = require("../services/predictionService");
@@ -37,6 +44,7 @@ const createCommentary = (strikerName, runs) => {
 };
 
 // Generate one simulated delivery.
+
 const generateSimulatedBall = async (matchId) => {
     const match = await Match.findById(matchId);
 
@@ -50,19 +58,15 @@ const generateSimulatedBall = async (matchId) => {
 
     const innings = match.currentInnings;
 
-    // Count legal deliveries in the current innings.
     const legalBallsBefore = await Ball.countDocuments({
         matchId,
         innings,
         isLegal: true
     });
 
-    // Continue beyond the configured overs limit.
-    // This is required for the demo match to loop indefinitely.
     const overNumber = Math.floor(legalBallsBefore / 6) + 1;
     const ballNumber = (legalBallsBefore % 6) + 1;
 
-    // Sequence numbers remain unique across the match.
     const lastBall = await Ball.findOne({ matchId })
         .sort({ seq: -1 })
         .lean();
@@ -81,11 +85,7 @@ const generateSimulatedBall = async (matchId) => {
             Math.floor(Math.random() * possibleRuns.length)
         ];
 
-    const commentary = createCommentary(
-        strikerName,
-        batsmanRuns
-    );
-
+    // Save the delivery with temporary commentary.
     const ball = await Ball.create({
         matchId,
         innings,
@@ -103,11 +103,38 @@ const generateSimulatedBall = async (matchId) => {
         bowlerName,
         dismissedBatsman: null,
         isLegal: true,
-        commentary
+        commentary: "Generating AI commentary..."
     });
 
-    // Broadcast saved ball.
+    // Broadcast immediately without waiting for Gemini.
     broadcastBall(matchId, ball.toObject());
+
+    // Generate AI commentary asynchronously.
+    generateBallCommentary(ball, match)
+        .then(async (aiCommentary) => {
+            const updatedBall = await Ball.findById(ball._id);
+
+            if (!updatedBall) return;
+
+            updatedBall.commentary = aiCommentary;
+            await updatedBall.save();
+
+            broadcastCommentary(
+                matchId,
+                updatedBall.seq,
+                aiCommentary
+            );
+
+            console.log(
+                `Simulator AI commentary generated for ball ${updatedBall.seq}`
+            );
+        })
+        .catch((error) => {
+            console.error(
+                `Simulator AI commentary error for ball ${seq}:`,
+                error.message
+            );
+        });
 
     // Settle predictions at the end of each over.
     if (ballNumber === 6) {
@@ -136,6 +163,7 @@ const generateSimulatedBall = async (matchId) => {
 
     return true;
 };
+
 
 // Schedule one delivery at a time.
 const scheduleNextDelivery = (matchId, state) => {

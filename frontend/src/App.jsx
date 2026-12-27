@@ -129,14 +129,23 @@ useEffect(() => {
             console.log("WebSocket update received:", data);
 
             // Handle new and replayed ball deliveries.
-            if (data.type === "ball" && data.ball) {
-                setCommentary(
-                    data.ball.commentary ||
-                    "No commentary available."
-                );
+           // Handle new and replayed ball deliveries.
+if (data.type === "ball" && data.ball) {
+    setCommentary(
+        data.ball.commentary ||
+        "Generating AI commentary..."
+    );
 
-                fetchMatchData();
-            }
+    fetchMatchData();
+}
+
+// Handle asynchronous AI commentary updates.
+if (data.type === "commentary") {
+    setCommentary(
+        data.commentary ||
+        "No commentary available."
+    );
+}
 
             // Handle new chat messages.
             if (data.type === "NEW_CHAT" && data.message) {

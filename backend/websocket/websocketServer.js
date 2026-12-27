@@ -5,7 +5,6 @@ const Ball = require("../models/Ball");
 
 const matchClients = new Map();
 
-// Convert the public demo ID into the actual MongoDB ObjectId.
 const resolveMatchId = (value) => {
     if (value === "demo") {
         value = process.env.DEMO_MATCH_ID;
@@ -18,7 +17,6 @@ const resolveMatchId = (value) => {
     return new mongoose.Types.ObjectId(value).toString();
 };
 
-// Send an individual ball event.
 const sendBall = (ws, matchId, ball) => {
     if (ws.readyState !== WebSocket.OPEN) return;
 
@@ -27,6 +25,18 @@ const sendBall = (ws, matchId, ball) => {
         matchId,
         seq: ball.seq,
         ball
+    }));
+};
+
+// NEW: Send AI commentary updates to connected clients.
+const sendCommentary = (ws, matchId, seq, commentary) => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+
+    ws.send(JSON.stringify({
+        type: "commentary",
+        matchId,
+        seq,
+        commentary
     }));
 };
 
@@ -40,28 +50,23 @@ const initializeWebSocket = (server) => {
         try {
             const url = new URL(req.url, "http://localhost");
 
-            const requestedMatchId =
-                url.searchParams.get("matchId");
-
+            const requestedMatchId = url.searchParams.get("matchId");
             const matchId = resolveMatchId(requestedMatchId);
 
-            const since = Number(
-                url.searchParams.get("since") || 0
-            );
+            const since = Number(url.searchParams.get("since") || 0);
 
             if (
                 !matchId ||
                 !Number.isSafeInteger(since) ||
                 since < 0
             ) {
-                ws.close(1008, "Invalid connection parameters");
+                ws.close(1008, "Invalid match ID or sequence");
                 return;
             }
 
             ws.matchId = matchId;
             ws.isAlive = true;
 
-            // Register client.
             if (!matchClients.has(matchId)) {
                 matchClients.set(matchId, new Set());
             }
@@ -85,13 +90,10 @@ const initializeWebSocket = (server) => {
             });
 
             ws.on("error", (error) => {
-                console.error(
-                    "WebSocket client error:",
-                    error.message
-                );
+                console.error("WebSocket client error:", error.message);
             });
 
-            // Replay all missed balls in sequence order.
+            // Replay missed balls in sequence order.
             const missedBalls = await Ball.find({
                 matchId,
                 seq: { $gt: since }
@@ -106,23 +108,19 @@ const initializeWebSocket = (server) => {
             }
 
         } catch (error) {
-            console.error(
-                "WebSocket connection error:",
-                error.message
-            );
+            console.error("WebSocket connection error:", error.message);
 
             if (ws.readyState === WebSocket.OPEN) {
-                ws.close(1011, "Server error");
+                ws.close(1011, "Internal server error");
             }
         }
     });
 
-    // Heartbeat to detect disconnected clients.
+    // Heartbeat.
     const heartbeat = setInterval(() => {
         wss.clients.forEach((ws) => {
-            if (!ws.isAlive) {
-                ws.terminate();
-                return;
+            if (ws.isAlive === false) {
+                return ws.terminate();
             }
 
             ws.isAlive = false;
@@ -134,12 +132,10 @@ const initializeWebSocket = (server) => {
         clearInterval(heartbeat);
     });
 
-    console.log("WebSocket server initialized at /ws");
-
     return wss;
 };
 
-// Broadcast a new ball to connected clients.
+// Broadcast a new ball.
 const broadcastBall = (matchId, ball) => {
     const id = matchId.toString();
     const clients = matchClients.get(id);
@@ -151,28 +147,39 @@ const broadcastBall = (matchId, ball) => {
     });
 };
 
-// Broadcast a new chat message.
+// NEW: Broadcast generated AI commentary.
+const broadcastCommentary = (matchId, seq, commentary) => {
+    const id = matchId.toString();
+    const clients = matchClients.get(id);
+
+    if (!clients) return;
+
+    clients.forEach((ws) => {
+        sendCommentary(ws, id, seq, commentary);
+    });
+};
+
+// Broadcast chat messages.
 const broadcastChat = (matchId, message) => {
     const id = matchId.toString();
     const clients = matchClients.get(id);
 
     if (!clients) return;
 
-    const data = JSON.stringify({
-        type: "NEW_CHAT",
-        matchId: id,
-        message
-    });
-
     clients.forEach((ws) => {
-        if (ws.readyState === WebSocket.OPEN) {
-            ws.send(data);
-        }
+        if (ws.readyState !== WebSocket.OPEN) return;
+
+        ws.send(JSON.stringify({
+            type: "NEW_CHAT",
+            matchId: id,
+            message
+        }));
     });
 };
 
 module.exports = {
     initializeWebSocket,
     broadcastBall,
+    broadcastCommentary,
     broadcastChat
 };
