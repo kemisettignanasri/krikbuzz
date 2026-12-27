@@ -1,8 +1,12 @@
 
 import axios from "axios";
 
+// Use Render backend in production and localhost during local development.
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
 const api = axios.create({
-  baseURL: "http://localhost:5000/api"
+  baseURL: API_BASE_URL.replace(/\/+$/, "")
 });
 
 // Attach login token to protected requests
